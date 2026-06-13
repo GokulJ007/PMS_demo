@@ -4,21 +4,25 @@ from fastapi import FastAPI,HTTPException,Path,Query
 from pydantic import BaseModel
 from fastapi.middleware.cors import CORSMiddleware
 from datetime import date, datetime
+import os
+import traceback
+from dotenv import load_dotenv
+load_dotenv()
 app = FastAPI()
 
 def DBConnection():
     try:
         connection = pymysql.connect(
-            host='localhost',
-            user='root',
-            password='Gokulj7959$',
-            database='PMS_data',
-            port=3030,
-            cursorclass=pymysql.cursors.DictCursor,
+            host=os.getenv("DB_HOST", "localhost"),
+            user=os.getenv("DB_USER", "root"),
+            password=os.getenv("DB_PASSWORD", "password"),
+            database=os.getenv("DB_NAME", "pms_data"),
+            port=int(os.getenv("DB_PORT", 3030)),
+            cursorclass=pymysql.cursors.DictCursor
         )
         return connection
     except pymysql.MySQLError as e:
-        raise Exception("Error connecting to database: {e}")
+        raise HTTPException(status_code=500, detail=f"Database connection error: {str(e)}")
 
 app.add_middleware(
     CORSMiddleware,
@@ -27,6 +31,11 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+@app.get("/health")
+def health():
+    return {"status": "ok"}
+
 
 class PatientInfo(BaseModel):
     Patient_Name: str
